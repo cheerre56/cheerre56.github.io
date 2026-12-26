@@ -38,16 +38,22 @@
   function createEmptyCart() {
     return {
       version: 2,
-      items: {}
+      items: {},
     };
   }
 
   function isV2Cart(value) {
-    return Boolean(value && typeof value === "object" && value.version === 2 && value.items && typeof value.items === "object");
+    return Boolean(
+      value &&
+        typeof value === "object" &&
+        value.version === 2 &&
+        value.items &&
+        typeof value.items === "object",
+    );
   }
 
   function persistCart(cartState, shouldNotify = true) {
-    global.localStorage.setItem(STORAGE_KEY, JSON.stringify(cartState));
+    global.NahaStore.setItem(STORAGE_KEY, JSON.stringify(cartState));
 
     if (shouldNotify) {
       global.dispatchEvent(new CustomEvent("naha:cart-updated", { detail: { cart: cartState } }));
@@ -119,7 +125,12 @@
       return productFromCatalog.title;
     }
 
-    if (rawItem && typeof rawItem === "object" && typeof rawItem.titleSnapshot === "string" && rawItem.titleSnapshot.trim()) {
+    if (
+      rawItem &&
+      typeof rawItem === "object" &&
+      typeof rawItem.titleSnapshot === "string" &&
+      rawItem.titleSnapshot.trim()
+    ) {
       return rawItem.titleSnapshot.trim();
     }
 
@@ -165,7 +176,12 @@
     const parsedKey = catalog ? catalog.parseLegacyKey(rawKey) : null;
 
     let productId = null;
-    if (rawItem && typeof rawItem === "object" && typeof rawItem.productId === "string" && rawItem.productId.trim()) {
+    if (
+      rawItem &&
+      typeof rawItem === "object" &&
+      typeof rawItem.productId === "string" &&
+      rawItem.productId.trim()
+    ) {
       productId = rawItem.productId.trim();
     } else if (parsedKey && parsedKey.productId) {
       productId = parsedKey.productId;
@@ -180,7 +196,8 @@
       productId = buildLegacyFallbackProductId(rawKey);
     }
 
-    const variantKey = catalog && volumeMl > 0 ? catalog.getVariantKey(productId, volumeMl) : `${productId}__unknown`;
+    const variantKey =
+      catalog && volumeMl > 0 ? catalog.getVariantKey(productId, volumeMl) : `${productId}__unknown`;
 
     return {
       variantKey,
@@ -189,13 +206,13 @@
         volumeMl,
         quantity,
         unitPriceSnapshot,
-        titleSnapshot
-      }
+        titleSnapshot,
+      },
     };
   }
 
   function migrateLegacyCart() {
-    const rawFromStorage = safeParse(global.localStorage.getItem(STORAGE_KEY));
+    const rawFromStorage = safeParse(global.NahaStore.getItem(STORAGE_KEY));
 
     if (isV2Cart(rawFromStorage)) {
       const normalizedItems = {};
@@ -214,18 +231,21 @@
           volumeMl: Number(item.volumeMl) > 0 ? Math.floor(Number(item.volumeMl)) : 0,
           quantity,
           unitPriceSnapshot: normalizeUnitPrice(item.unitPriceSnapshot),
-          titleSnapshot: typeof item.titleSnapshot === "string" && item.titleSnapshot.trim() ? item.titleSnapshot.trim() : "Unknown Fragrance"
+          titleSnapshot:
+            typeof item.titleSnapshot === "string" && item.titleSnapshot.trim()
+              ? item.titleSnapshot.trim()
+              : "Unknown Fragrance",
         };
       });
 
       const normalizedCart = { version: 2, items: normalizedItems };
-      return persistCart(normalizedCart, false);
+      return normalizedCart;
     }
 
     const migratedCart = createEmptyCart();
 
     if (!rawFromStorage || typeof rawFromStorage !== "object") {
-      return persistCart(migratedCart, false);
+      return migratedCart;
     }
 
     Object.entries(rawFromStorage).forEach(([rawKey, rawItem]) => {
@@ -240,7 +260,10 @@
         if (!existing.unitPriceSnapshot && normalized.payload.unitPriceSnapshot) {
           existing.unitPriceSnapshot = normalized.payload.unitPriceSnapshot;
         }
-        if ((!existing.titleSnapshot || existing.titleSnapshot === "Unknown Fragrance") && normalized.payload.titleSnapshot) {
+        if (
+          (!existing.titleSnapshot || existing.titleSnapshot === "Unknown Fragrance") &&
+          normalized.payload.titleSnapshot
+        ) {
           existing.titleSnapshot = normalized.payload.titleSnapshot;
         }
       } else {
@@ -283,7 +306,7 @@
         volumeMl: Number(variant.volumeMl),
         quantity: normalizedQty,
         unitPriceSnapshot: normalizeUnitPrice(variant.price),
-        titleSnapshot: catalog.getProduct(productId).title
+        titleSnapshot: catalog.getProduct(productId).title,
       };
     }
 
@@ -326,6 +349,6 @@
     updateItemQty,
     removeItem,
     getTotalCount,
-    migrateLegacyCart
+    migrateLegacyCart,
   };
 })(window);
